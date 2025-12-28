@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>男模話術防禦戰 | @ypps_</title>
+    <!-- 使用 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 使用 Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* 字體設定，仿照系統預設字體 */
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        /* 貼圖彈跳動畫 */
+        @keyframes stickerBounce { 
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .animate-fade-in { animation: fadeIn 0.6s ease-out; }
+        .animate-slide-up { animation: slideUp 0.3s ease-out forwards; opacity: 0; }
+        .animate-sticker { animation: stickerBounce 2s infinite ease-in-out; }
+        
+        /* 隱藏滾動條但保持功能 */
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        .ios-scroll { -webkit-overflow-scrolling: touch; }
+
+        /* LINE 特有的氣泡尾巴效果 */
+        .bubble-left { position: relative; }
+        .bubble-left::before {
+            content: "";
+            position: absolute;
+            top: 12px;
+            left: -6px;
+            width: 0;
+            height: 0;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+            border-right: 8px solid #2B3441; /* 對應左側氣泡顏色 */
+        }
+        
+        .bubble-right { position: relative; }
+        .bubble-right::before {
+            content: "";
+            position: absolute;
+            top: 12px;
+            right: -6px;
+            width: 0;
+            height: 0;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+            border-left: 8px solid #5AC463; /* 對應右側氣泡顏色 */
+        }
+    </style>
+</head>
+<body class="bg-[#11151D] text-white font-sans overflow-hidden select-none h-screen w-full flex flex-col"> 
+
+    <!-- 模擬手機頂部狀態列 (Status Bar) -->
+    <div class="h-10 bg-[#20252F] flex items-end justify-between px-5 pb-2 text-xs font-semibold z-50 text-white/90">
+        <div id="clock">10:05</div>
+        <div class="flex gap-1.5 items-center">
+            <i class="fa-solid fa-signal text-[10px]"></i>
+            <i class="fa-solid fa-wifi text-[10px]"></i>
+            <i class="fa-solid fa-battery-full text-[14px]"></i>
+        </div>
+    </div>
+
+    <!-- 全域版權浮水印 (微調位置) -->
+    <div class="fixed top-12 left-0 w-full text-center z-40 pointer-events-auto opacity-0 animate-fade-in" style="animation-delay: 2s; opacity: 0; animation-fill-mode: forwards;">
+        <a href="https://www.instagram.com/ypps_" target="_blank" class="text-[9px] text-white/20 hover:text-white/50 transition-colors tracking-widest bg-black/10 px-2 py-0.5 rounded-full">
+            DESIGNED BY @YPPS_
+        </a>
+    </div>
+
+    <div id="app" class="flex-1 relative flex flex-col items-center justify-center w-full max-w-md mx-auto bg-[#11151D] shadow-2xl overflow-hidden h-full"></div>
+    <input type="file" id="fileInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+
+    <script>
+        // ==========================================
+        // 圖片資源設定
+        // ==========================================
+        const HOST_AVATAR = "https://media.vogue.com.tw/photos/5fa13c62e4b5bd774a1a80e5/2%3A3/w_2240,c_limit/GQCoverA.jpg";
+        const FALLBACK_AVATAR = "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=facearea&facepad=2&w=400&h=400&q=80";
+
+        let state = {
+            gameState: 'start',
+            score: 0,
+            history: [],
+            userImage: null
+        };
+
+        function getCurrentAvatar() { return state.userImage || HOST_AVATAR; }
+
+        function updateClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const clockEl = document.getElementById('clock');
+            if(clockEl) clockEl.innerText = `${hours}:${minutes}`;
+            return `${hours}:${minutes}`;
+        }
+        setInterval(updateClock, 1000);
+
+        function getTimeString() {
+            return updateClock();
+        }
+
+        function cleanChoiceText(text) {
+            if (!text) return "";
+            return text.replace(/^[A-C]\.\s*/, '');
+        }
+
+        window.handleImgError = function(img) {
+            img.onerror = null;
+            img.src = FALLBACK_AVATAR;
+        };
+
+        function startGame() { state.gameState = 'chat1'; render(); }
+        
+        function resetGame() {
+            state.gameState = 'start';
+            state.score = 0;
+            state.history = [];
+            render();
+        }
+
+        function handleChoice(points, nextState, choiceText) {
+            state.score += points;
+            state.history.push(choiceText);
+            state.gameState = nextState;
+            render();
+        }
+
+        function triggerFileUpload() { document.getElementById('fileInput').click(); }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                state.userImage = URL.createObjectURL(file);
+                render();
+            }
+        }
+
+        const app = document.getElementById('app');
+
+        function renderStartScreen() {
+            const currentAvatar = getCurrentAvatar();
+            return `
+                <div class="z-10 text-center w-full h-full flex flex-col items-center justify-center p-8 animate-fade-in relative">
+                    <!-- 背景模糊裝飾 -->
+                    <div class="absolute inset-0 bg-cover bg-center opacity-30 blur-3xl" style="background-image: url('${currentAvatar}');"></div>
+                    <div class="absolute inset-0 bg-[#11151D]/80"></div>
+
+                    <div class="relative z-10 w-full max-w-xs">
+                        <div class="mb-8 flex flex-col items-center justify-center">
+                            <div class="relative w-32 h-32 group cursor-pointer" onclick="triggerFileUpload()">
+                                <img src="${currentAvatar}" onerror="handleImgError(this)" class="w-full h-full rounded-full object-cover border-[3px] border-white/20 shadow-2xl transition-all duration-300 group-hover:border-[#5AC463]">
+                            </div>
+                            <p class="text-[11px] text-gray-400 mt-4 flex items-center gap-1.5 animate-pulse bg-white/5 px-3 py-1 rounded-full"><i class="fa-solid fa-camera"></i> 點擊頭像更換對象</p>
+                        </div>
+                        
+                        <h1 class="text-2xl font-bold mb-3 text-white tracking-wide">男模話術防禦戰</h1>
+                        <p class="text-gray-400 mb-10 text-[15px] leading-relaxed font-light">當「他」跳過告白直接喊老婆...<br/>妳的理智線能撐幾秒？</p>
+                        
+                        <button onclick="startGame()" class="w-full py-4 bg-[#5AC463] hover:bg-[#4db656] text-white rounded-lg font-bold text-lg shadow-lg transform transition active:scale-[0.98] flex items-center justify-center gap-2">
+                            進入聊天室
+                        </button>
+                        
+                        <div class="mt-8 flex justify-center">
+                            <p class="text-[10px] text-gray-600">IG: @YPPS_ 原創企劃</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderChatScreen(senderName, messages, choices) {
+            const currentAvatar = getCurrentAvatar();
+            const timeStr = getTimeString();
+            const MSG_INTERVAL = 0.5;
+
+            let messagesHTML = messages.map((msg, idx) => {
+                const delay = idx * MSG_INTERVAL;
+                const isUser = msg.isUser;
+                const isSticker = msg.type === 'sticker';
+                const alignmentClass = isUser ? 'justify-end' : 'justify-start';
+                
+                let bubbleClass = '';
+                
+                if (!isSticker) {
+                    if (isUser) {
+                        bubbleClass = 'bg-[#5AC463] text-white rounded-[18px] py-2.5 px-3.5 shadow-sm max-w-[85%] text-[15px] leading-relaxed bubble-right';
+                    } else {
+                        bubbleClass = 'bg-[#2B3441] text-white rounded-[18px] py-2.5 px-3.5 shadow-sm max-w-[85%] text-[15px] leading-relaxed bubble-left';
+                    }
+                }
+                    
+                const avatarHTML = !isUser ? 
+                    `<div class="flex flex-col items-center mr-2.5 self-start">
+                        <div class="w-[38px] h-[38px] rounded-full overflow-hidden bg-gray-700 border border-white/5 cursor-pointer">
+                            <img src="${currentAvatar}" onerror="handleImgError(this)" class="w-full h-full object-cover">
+                        </div>
+                    </div>` : '';
+
+                let contentHTML = '';
+                
+                if (isUser) {
+                    // 用戶 (右側)
+                    contentHTML = `
+                        <div class="flex items-end justify-end">
+                            <div class="flex flex-col items-end mr-1.5 min-w-[30px] pb-0.5">
+                                <span class="text-[9px] text-[#5AC463] font-normal leading-tight scale-90 origin-right">已讀</span>
+                                <span class="text-[9px] text-[#7A8396] leading-tight scale-90 origin-right pt-[1px]">${timeStr}</span>
+                            </div>
+                            <div class="${bubbleClass}">
+                                ${msg.text}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    // 對方 (左側)
+                    const messageContent = isSticker 
+                        ? `<div class="text-[80px] leading-none transform origin-left hover:scale-105 transition-transform duration-300 select-none animate-sticker drop-shadow-lg">${msg.text}</div>`
+                        : `<div class="${bubbleClass}">${msg.text}</div>`;
+
+                    contentHTML = `
+                        <div class="flex items-start">
+                            ${avatarHTML}
+                            <div class="flex flex-col max-w-[80%]">
+                                ${!isSticker && idx === 0 || (idx > 0 && messages[idx-1].isUser) ? `<div class="text-[11px] text-[#A8B2C3] mb-1 ml-1">${senderName}</div>` : ''}
+                                <div class="flex items-end">
+                                    ${messageContent}
+                                    <span class="text-[9px] text-[#7A8396] ml-1.5 whitespace-nowrap mb-0.5 scale-90 origin-left">${timeStr}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="flex ${alignmentClass} animate-slide-up mb-3 w-full px-1" style="animation-delay: ${delay}s">
+                        ${contentHTML}
+                    </div>
+                `;
+            }).join('');
+            
+            const choicesDelay = messages.length * MSG_INTERVAL;
+            
+            let choicesHTML = choices.map(choice => `
+                <button onclick="handleChoice(${choice.points}, '${choice.nextState}', '${choice.text}')" 
+                    class="w-full mb-2.5 py-3.5 px-4 bg-[#2B3441] hover:bg-[#364050] active:bg-[#1F2630] border-l-4 border-[#5AC463] rounded-r-lg text-left transition-all active:scale-[0.99] flex justify-between items-center shadow-md group">
+                    <span class="text-[14px] text-gray-100 font-medium group-hover:text-white">${choice.text}</span>
+                    <i class="fa-solid fa-chevron-right text-gray-500 text-xs group-hover:text-[#5AC463] transition-colors"></i>
+                </button>`).join('');
+
+            return `
+                <div class="absolute inset-0 w-full h-full flex flex-col font-sans overflow-hidden">
+                    <!-- 背景層 (使用當前頭像 + 模糊濾鏡) -->
+                    <div class="absolute inset-0 z-0">
+                        <div class="absolute inset-0 bg-cover bg-center opacity-30 blur-3xl" style="background-image: url('${currentAvatar}');"></div>
+                        <div class="absolute inset-0 bg-[#11151D]/85"></div>
+                    </div>
+
+                    <!-- 模擬 LINE Header -->
+                    <div class="bg-[#20252F]/90 backdrop-blur-md h-[52px] flex items-center justify-between px-3 border-b border-black/20 shadow-sm z-30 shrink-0 relative">
+                        <div class="flex items-center h-full">
+                            <button class="w-10 h-full flex items-center justify-center text-white text-lg">
+                                <i class="fa-solid fa-chevron-left"></i>
+                            </button>
+                            <div class="ml-1 text-[17px] font-bold text-white tracking-wide flex items-center gap-2">
+                                ${senderName} 
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-5 text-white pr-2">
+                            <i class="fa-solid fa-magnifying-glass text-lg"></i>
+                            <i class="fa-solid fa-phone text-lg"></i>
+                            <i class="fa-solid fa-bars text-lg"></i>
+                        </div>
+                    </div>
+
+                    <!-- 聊天內容區域 -->
+                    <div class="flex-1 overflow-y-auto px-3.5 py-4 pb-72 ios-scroll scroll-smooth scrollbar-hide w-full relative z-10" id="chatContainer">
+                        ${messagesHTML}
+                        <div class="h-4"></div>
+                    </div>
+
+                    <!-- 底部選項區 (仿 Rich Menu) -->
+                    <div class="absolute bottom-0 left-0 w-full bg-[#20252F]/95 backdrop-blur-md border-t border-black/30 pt-3 pb-8 px-4 z-30 shadow-[0_-4px_20px_rgba(0,0,0,0.3)]"
+                         style="opacity: 0; animation: fadeIn 0.5s ease-out forwards; animation-delay: ${choicesDelay}s">
+                        <div class="max-w-md mx-auto">
+                            <div class="flex justify-center mb-3">
+                                <span class="text-[10px] text-[#7A8396] bg-[#11151D]/80 px-3 py-1 rounded-full backdrop-blur-sm">請選擇回應</span>
+                            </div>
+                            ${choicesHTML}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function scrollToBottom() {
+            setTimeout(() => {
+                const container = document.getElementById('chatContainer');
+                if (container) {
+                    container.scrollTop = container.scrollHeight;
+                }
+            }, 100);
+        }
+
+        function renderResultScreen() {
+            const currentAvatar = getCurrentAvatar();
+            let resultTitle, resultDesc, resultColor, iconClass;
+            const score = state.score;
+            if (score < 8) {
+                resultTitle = "暈船重症患者";
+                resultDesc = "妳非常危險！妳已經掉進了「既定事實」的陷阱。他跳過了追求，直接叫老婆，再用拒絕貴婦來展現「妳最特別」，最後這招「以退為進」直接收割妳。";
+                resultColor = "text-rose-400"; iconClass = "fa-triangle-exclamation text-rose-500";
+            } else if (score >= 8 && score < 13) {
+                resultTitle = "人間清醒觀察家";
+                resultDesc = "妳有不錯的防禦力，對於太快的進展感到遲疑。妳看出了他在情感勒索，但還是可能會因為一時心軟而給他機會。記住：真正的感情不會建立在業績壓力上。";
+                resultColor = "text-yellow-400"; iconClass = "fa-solid fa-eye text-yellow-400";
+            } else {
+                resultTitle = "八大心理學大師";
+                resultDesc = "太強了！這套「老婆→拒絕貴婦→賣慘收網」的三部曲對妳完全無效。妳一眼就看穿他只是想利用情感博弈來換取業績。";
+                resultColor = "text-[#5AC463]"; iconClass = "fa-gem text-[#5AC463]";
+            }
+
+            return `
+                <div class="w-full h-full flex flex-col font-sans relative overflow-hidden">
+                    <!-- 背景層 -->
+                    <div class="absolute inset-0 z-0 pointer-events-none">
+                        <div class="absolute inset-0 bg-cover bg-center opacity-30 blur-3xl" style="background-image: url('${currentAvatar}');"></div>
+                        <div class="absolute inset-0 bg-[#11151D]/85"></div>
+                    </div>
+
+                    <!-- Header -->
+                    <div class="bg-[#20252F]/90 backdrop-blur-md h-[52px] flex items-center justify-between px-3 border-b border-black/20 shrink-0 sticky top-0 z-20 relative">
+                        <div class="flex items-center h-full">
+                            <div class="ml-3 text-[17px] font-bold text-white tracking-wide">診斷報告</div>
+                        </div>
+                        <div class="pr-2">
+                            <i class="fa-solid fa-xmark text-xl text-white cursor-pointer" onclick="resetGame()"></i>
+                        </div>
+                    </div>
+
+                    <div class="p-6 pb-20 animate-fade-in flex flex-col items-center overflow-y-auto ios-scroll relative z-10 w-full">
+                        <div class="w-24 h-24 rounded-full bg-[#20252F] border-2 border-[#2B3441] flex items-center justify-center mb-6 shadow-xl relative mt-4">
+                            <i class="fa-solid ${iconClass} text-4xl animate-bounce"></i>
+                            <div class="absolute -bottom-2 bg-gray-700 text-xs px-2 py-0.5 rounded text-white">Result</div>
+                        </div>
+                        
+                        <h1 class="text-2xl font-bold mb-6 ${resultColor} text-center">${resultTitle}</h1>
+                        
+                        <div class="bg-[#20252F]/90 backdrop-blur-sm p-5 rounded-xl text-left mb-6 border border-white/5 shadow-md w-full relative">
+                            <i class="fa-solid fa-quote-left text-[#5AC463]/30 absolute top-4 left-4 text-3xl"></i>
+                            <p class="text-gray-300 leading-relaxed text-[15px] relative z-10 pl-2 pt-2">${resultDesc}</p>
+                        </div>
+
+                        <div class="w-full space-y-3">
+                            <button onclick="resetGame()" class="w-full py-3.5 bg-[#2B3441] hover:bg-[#364050] text-white rounded-lg font-medium transition flex items-center justify-center gap-2 text-[15px] border border-white/5">
+                                <i class="fa-solid fa-rotate-left text-[#5AC463]"></i> 再測一次
+                            </button>
+                            
+                            <div class="pt-6 mt-2 border-t border-white/10 w-full space-y-3">
+                                <p class="text-xs text-center text-gray-500 mb-1">覺得準嗎？截圖發限動</p>
+                                <a href="https://www.instagram.com/ypps_" target="_blank" class="block w-full py-3.5 bg-gradient-to-r from-[#833AB4] via-[#FD1D1D] to-[#F77737] rounded-lg text-[15px] font-medium hover:opacity-90 transition text-center shadow-lg">
+                                    <i class="fa-brands fa-instagram mr-1.5"></i> 標記 @YPPS_ 看更多解析
+                                </a>
+
+                                <!-- 歡迎投稿區塊 -->
+                                 <a href="https://www.instagram.com/ypps_" target="_blank" class="block w-full py-3.5 bg-[#171C26]/80 backdrop-blur-sm border border-[#2B3441] hover:border-[#5AC463]/50 rounded-lg text-[14px] font-medium transition group relative overflow-hidden text-center text-gray-300 hover:text-white">
+                                    <div class="absolute top-0 right-0 bg-red-500 text-white text-[9px] px-2 py-0.5 rounded-bl-lg font-bold">歡迎投稿</div>
+                                    <div class="flex items-center justify-center gap-2">
+                                        <i class="fa-regular fa-paper-plane text-[#5AC463]"></i> 遇過更扯的？私訊真人真事
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function render() {
+            let html = '';
+            if (state.gameState === 'start') {
+                html = renderStartScreen();
+            } else if (state.gameState === 'chat1') {
+                html = renderChatScreen('Leo', [
+                    { isUser: false, text: "我要先走了 但我不想跟她們說實話" },
+                    { isUser: false, text: "我跟她們說我要去找我老婆 我怕我老婆想我了" },
+                    { isUser: false, text: "等下帶妳去吃宵夜？" }
+                ], [
+                    { text: "A. (臉紅) 誰是你老婆啦...好啦等你", points: 0, nextState: 'chat2' },
+                    { text: "B. 你這樣講好嗎？我們又還沒在一起", points: 2, nextState: 'chat2' },
+                    { text: "C. (心想：跳過告白？SOP太明顯囉)", points: 5, nextState: 'chat2' }
+                ]);
+            } else if (state.gameState === 'chat2') {
+                let introMsg = "";
+                let userChoice = state.history[0] || ""; 
+                let cleanUserChoice = cleanChoiceText(userChoice);
+
+                if (userChoice && userChoice.includes("A.")) {
+                    introMsg = "乖 這就是為什麼我最喜歡妳";
+                } else {
+                    introMsg = "傻瓜 那些不重要"; 
+                }
+
+                html = renderChatScreen('Leo', [
+                    { isUser: true, text: cleanUserChoice },
+                    { isUser: true, text: "你剛剛那桌不是大戶嗎？你就這樣跑出來" },
+                    { isUser: false, text: introMsg },
+                    { isUser: false, type: 'sticker', text: '😘' },
+                    { isUser: false, text: "那個貴婦剛剛要框我到底 但我拒絕了" },
+                    { isUser: false, text: "我跟她說不行 我有更重要的人要陪" }
+                ], [
+                    { text: "A. 天啊你對我好好...我有點感動", points: 0, nextState: 'chat3' },
+                    { text: "B. 這樣你會不會被扣錢啊？", points: 2, nextState: 'chat3' },
+                    { text: "C. (聽聽就好，不予置評)", points: 5, nextState: 'chat3' }
+                ]);
+            } else if (state.gameState === 'chat3') {
+                let userChoice = state.history[1] || "";
+                let cleanUserChoice = cleanChoiceText(userChoice);
+
+                html = renderChatScreen('Leo', [
+                    { isUser: true, text: cleanUserChoice },
+                    { isUser: false, text: "唉...幹部剛剛一直傳訊息罵我" },
+                    { isUser: false, text: "但我真的不想回去面對那個阿姨" },
+                    { isUser: false, type: 'sticker', text: '🥺' },
+                    { isUser: false, text: "其實我今天還差一點業績..." },
+                    { isUser: false, text: "寶貝 妳能不能過來幫我坐個十分鐘就好？讓我交差" }
+                ], [
+                    { text: "A. 好啦...只有十分鐘喔 (馬上出門)", points: 0, nextState: 'result' },
+                    { text: "B. 我去是可以，但我不喝酒喔", points: 2, nextState: 'result' },
+                    { text: "C. 抱歉我累了，改天吧 (果斷放生)", points: 5, nextState: 'result' }
+                ]);
+            } else if (state.gameState === 'result') {
+                html = renderResultScreen();
+            }
+            app.innerHTML = html;
+            
+            if (state.gameState.startsWith('chat')) {
+                scrollToBottom();
+            }
+        }
+        render();
+    </script>
+</body>
+</html>
